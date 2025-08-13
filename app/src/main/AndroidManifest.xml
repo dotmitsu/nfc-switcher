@@ -23,6 +23,19 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".NfcTilePreferencesActivity"
+            android:exported="true"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <!-- Это и есть хук на ДОЛГИЙ ТАП по плитке -->
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+
+
         <!-- Сервис плитки быстрых настроек -->
         <service
             android:name=".NfcTileService"
