@@ -35,8 +35,8 @@ class NfcTileService : TileService() {
             }
 
             when (state) {
-                NfcAdapter.STATE_TURNING_ON  -> showOptimistic(true)   // не блокируем, оставляем цвет
-                NfcAdapter.STATE_TURNING_OFF -> showOptimistic(false)
+                NfcAdapter.STATE_TURNING_ON  -> showIntermediate(true)
+                NfcAdapter.STATE_TURNING_OFF -> showIntermediate(false)
                 NfcAdapter.STATE_ON -> {
                     showFinal(true)
                     clearRequest()
@@ -83,7 +83,7 @@ class NfcTileService : TileService() {
         // Запоминаем «заявку» и показываем ОПТИМИСТИЧЕСКОЕ состояние сразу
         requestedState = target
         requestTs = System.currentTimeMillis()
-        showOptimistic(target)
+        showIntermediate(target)
 
         // Переключаем в фоне: последовательность попыток с ранним выходом + быстрый опрос состояния
         Thread {
@@ -153,6 +153,18 @@ class NfcTileService : TileService() {
     }
 
     // ---- UI helpers ----
+
+    /**
+     * Промежуточное состояние — иконка тёмная (STATE_UNAVAILABLE),
+     * текст под иконкой указывает процесс.
+     */
+    private fun showIntermediate(targetOn: Boolean) {
+        setTileUi(
+            label = "NFC",
+            subtitle = if (targetOn) "Включение…" else "Выключение…",
+            state = Tile.STATE_UNAVAILABLE
+        )
+    }
 
     /**
      * ОПТИМИСТИЧЕСКОЕ состояние:

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fitsSystemWindows="true">
@@ -39,6 +40,28 @@
             android:layout_height="wrap_content"
             android:text="Скопировать команду"
             android:layout_marginTop="16dp" />
+
+        <!-- Иконка предупреждения -->
+        <ImageView
+            android:layout_marginTop="20dp"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="center_vertical"
+            android:src="@android:drawable/ic_dialog_alert"
+            android:contentDescription="@string/warning"
+            app:tint="@android:color/holo_orange_dark" />
+
+        <TextView
+            android:id="@+id/textInfo1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="На некоторых устройствах при полностью открытой шторке уведомлений может быть задержка срабатывания. Если нажали и иконка NFC в шторке не стала активной, просто подождите пару секунд и она активируется. Это особенность новых версий Android."
+            android:textSize="16sp"
+            android:lineSpacingExtra="4dp"
+            android:padding="8dp"
+            android:textIsSelectable="true"
+            android:fontFamily="monospace" />
+
 
     </LinearLayout>
 </ScrollView>

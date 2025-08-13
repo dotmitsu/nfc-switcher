@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">NFC Switcher</string>
+    <string name="warning">Предупреждение</string>
 </resources>
