@@ -15,6 +15,5 @@
 local.properties
 
 # APK / AAB / Keystore
-*.apk
 *.aab
 *.keystore
