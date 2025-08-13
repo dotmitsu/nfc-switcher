@@ -13,10 +13,19 @@
 
         <!-- Пояснительный текст -->
         <TextView
-            android:id="@+id/textInstructions"
+            android:id="@+id/textInstructions1"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Для работы переключателя NFC в шторке необходимо выдать приложению следующее разрешение через ADB:"
+            android:text="Долгий тап на иконке в шторке откроет системные настройки NFC."
+            android:textSize="16sp"
+            android:lineSpacingExtra="4dp"
+            android:paddingBottom="12dp" />
+
+        <TextView
+            android:id="@+id/textInstructions2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Для того чтобы включать и отключать NFC по нажатию на иконку в шторке необходимо выдать приложению следующее разрешение через ADB:"
             android:textSize="16sp"
             android:lineSpacingExtra="4dp"
             android:paddingBottom="12dp" />
@@ -55,7 +64,7 @@
             android:id="@+id/textInfo1"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="На некоторых устройствах при полностью открытой шторке уведомлений может быть задержка срабатывания. Если нажали, а иконка NFC в шторке не среагировала на нажатие, просто подождите 2-3 секунды и она отобразит нажатие. Можно не ждать этого и пользоваться устройством дальше. Система зафиксировала нажатие, просто пока не отобразила его. Это особенность новых версий Android."
+            android:text="На некоторых устройствах при полностью открытой шторке уведомлений может быть задержка срабатывания. Если нажали, а иконка NFC в шторке не среагировала на нажатие, просто подождите 2-3 секунды и она отобразит нажатие. Можно не ждать этого и пользоваться устройством дальше. Система зафиксировала команду, просто пока не выполнила её. Это особенность новых версий Android."
             android:textSize="16sp"
             android:lineSpacingExtra="4dp"
             android:padding="8dp"
