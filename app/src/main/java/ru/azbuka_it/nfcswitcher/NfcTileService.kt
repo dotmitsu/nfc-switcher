@@ -18,7 +18,7 @@ class NfcTileService : TileService() {
     @Volatile private var busy: Boolean = false // антидребезг, чтобы не сломать полушторку
 
     // Тонкая настройка UX
-    private val settleWindowMs = 800L    // короче «окно стабилизации», чтобы UI не «залипал»
+    private val settleWindowMs = 800L    // «окно стабилизации», пока держим UNAVAILABLE после тапа
     private val requestTimeoutMs = 8000L // максимум, сколько держим "заявку" на переключение
 
     private val nfcReceiver = object : BroadcastReceiver() {
@@ -37,15 +37,30 @@ class NfcTileService : TileService() {
             when (state) {
                 NfcAdapter.STATE_TURNING_ON  -> showIntermediate(true)
                 NfcAdapter.STATE_TURNING_OFF -> showIntermediate(false)
+
                 NfcAdapter.STATE_ON -> {
+                    // Если хотели ON, то в «окно стабилизации» продолжаем держать UNAVAILABLE
+                    if (want == true && now - requestTs < settleWindowMs) {
+                        showIntermediate(true)
+                        return
+                    }
                     showFinal(true)
-                    clearRequest()
+                    // очищаем заявку только после выхода из окна стабилизации (или если заявка не про ON)
+                    if (want == true) clearRequest() else requestedState = null
                 }
+
                 NfcAdapter.STATE_OFF -> {
+                    // Если хотели OFF, то в «окно стабилизации» продолжаем держать UNAVAILABLE
+                    if (want == false && now - requestTs < settleWindowMs) {
+                        showIntermediate(false)
+                        return
+                    }
                     // Если только что запросили ON, игнорим мгновенный OFF из гонки
                     if (want == true && now - requestTs < settleWindowMs) return
+
                     showFinal(false)
-                    if (want != true) clearRequest()
+                    // очищаем заявку только после выхода из окна стабилизации (или если заявка не про OFF)
+                    if (want == false) clearRequest() else requestedState = null
                 }
             }
         }
@@ -57,8 +72,8 @@ class NfcTileService : TileService() {
 
         val want = requestedState
         if (want != null) {
-            // Если идёт запрос — показываем оптимистичное состояние (цвет+подпись)
-            showOptimistic(want)
+            // Пока есть активная «заявка» — ВСЕГДА показываем промежуточное (серый UNAVAILABLE)
+            showIntermediate(want)
         } else {
             // Узнаём фактическое состояние и показываем его
             val adapter = NfcAdapter.getDefaultAdapter(this)
@@ -80,7 +95,7 @@ class NfcTileService : TileService() {
         val current = adapter?.isEnabled == true
         val target = !current
 
-        // Запоминаем «заявку» и показываем ОПТИМИСТИЧЕСКОЕ состояние сразу
+        // Запоминаем «заявку» и показываем UNAVAILABLE сразу
         requestedState = target
         requestTs = System.currentTimeMillis()
         showIntermediate(target)
@@ -93,13 +108,19 @@ class NfcTileService : TileService() {
             waitForNfcState(target, timeoutMs = 1500L, stepMs = 100L)
 
             val isOnNow = NfcAdapter.getDefaultAdapter(this)?.isEnabled == true
-            runOnUi {
-                showFinal(isOnNow)
-                if (requestedState != null && isOnNow == target) clearRequest()
+            val age = System.currentTimeMillis() - requestTs
 
-                // Если совсем не получилось (ни одна команда не сработала), сбрасываем «заявку»
-                if (!ok && requestedState != null && isOnNow != target) {
-                    clearRequest()
+            runOnUi {
+                // Пока идёт «окно стабилизации» — НЕ рисуем финал, оставляем UNAVAILABLE
+                if (requestedState != null && age < settleWindowMs) {
+                    showIntermediate(target)
+                } else {
+                    showFinal(isOnNow)
+                    if (requestedState != null && isOnNow == target) clearRequest()
+                    // Если совсем не получилось (ни одна команда не сработала), сбрасываем «заявку»
+                    if (!ok && requestedState != null && isOnNow != target) {
+                        clearRequest()
+                    }
                 }
             }
         }.start()
@@ -163,19 +184,6 @@ class NfcTileService : TileService() {
             label = "NFC",
             subtitle = if (targetOn) "Включение…" else "Выключение…",
             state = Tile.STATE_UNAVAILABLE
-        )
-    }
-
-    /**
-     * ОПТИМИСТИЧЕСКОЕ состояние:
-     * моментально красим тайл как будто уже достигли цели и показываем подпись «…»,
-     * НЕ используем STATE_UNAVAILABLE, чтобы плитка оставалась отзывчивой в любой фазе шторки.
-     */
-    private fun showOptimistic(targetOn: Boolean) {
-        setTileUi(
-            label = "NFC",
-            subtitle = if (targetOn) "Включение…" else "Выключение…",
-            state = if (targetOn) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         )
     }
 
