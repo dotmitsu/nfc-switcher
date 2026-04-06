@@ -172,11 +172,7 @@ class NfcTileService : TileService() {
         return try {
             val adapter = NfcAdapter.getDefaultAdapter(this) ?: return false
             val method = adapter.javaClass.getMethod(if (enable) "enable" else "disable")
-            method.invoke(adapter)
-            // Даём NFC-сервису время на переключение
-            Thread.sleep(300)
-            val nowOn = NfcAdapter.getDefaultAdapter(this)?.isEnabled == true
-            nowOn == enable
+            method.invoke(adapter) as? Boolean == true
         } catch (_: Throwable) {
             false
         }
