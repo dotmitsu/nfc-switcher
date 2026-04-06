@@ -111,13 +111,16 @@ class NfcTileService : TileService() {
             val age = System.currentTimeMillis() - requestTs
 
             runOnUi {
-                // Пока идёт «окно стабилизации» — НЕ рисуем финал, оставляем UNAVAILABLE
-                if (requestedState != null && age < settleWindowMs) {
+                // Если команда сработала и состояние уже верное — показываем финал сразу
+                if (ok && isOnNow == target) {
+                    showFinal(isOnNow)
+                    clearRequest()
+                } else if (requestedState != null && age < settleWindowMs) {
+                    // Пока идёт «окно стабилизации» — НЕ рисуем финал, оставляем UNAVAILABLE
                     showIntermediate(target)
                 } else {
                     showFinal(isOnNow)
                     if (requestedState != null && isOnNow == target) clearRequest()
-                    // Если совсем не получилось (ни одна команда не сработала), сбрасываем «заявку»
                     if (!ok && requestedState != null && isOnNow != target) {
                         clearRequest()
                     }
@@ -139,16 +142,20 @@ class NfcTileService : TileService() {
     private fun toggleNfcRobust(enable: Boolean): Boolean {
         val want = if (enable) "enable" else "disable"
 
-        // 1) Сначала svc — на Xperia и ряде устройств это работает
+        // 1) NfcAdapter.enable()/disable() через reflection — самый надёжный способ,
+        //    работает через официальный NFC-сервис (требует WRITE_SECURE_SETTINGS)
+        if (toggleViaAdapter(enable)) return true
+
+        // 2) svc — на Xperia и ряде устройств это работает
         if (runAndCheckShell("svc nfc $want", enable)) return true
 
-        // 2) Затем /system/bin/cmd — часто нужен на части Sony/Pixel
+        // 3) /system/bin/cmd — часто нужен на части Sony/Pixel
         if (runAndCheck(arrayOf("/system/bin/cmd", "nfc", want), enable)) return true
 
-        // 3) Обычный cmd — универсальный запасной вариант
+        // 4) Обычный cmd — универсальный запасной вариант
         if (runAndCheck(arrayOf("cmd", "nfc", want), enable)) return true
 
-        // 4) Последний шанс: подкрутить флаг и дать системе миг
+        // 5) Последний шанс: подкрутить флаг и дать системе миг
         setNfcFlag(enable)
         try { Thread.sleep(120) } catch (_: InterruptedException) {}
 
@@ -158,6 +165,21 @@ class NfcTileService : TileService() {
         if (runAndCheck(arrayOf("cmd", "nfc", want), enable)) return true
 
         return false
+    }
+
+    /** Вызов NfcAdapter.enable()/disable() через reflection */
+    private fun toggleViaAdapter(enable: Boolean): Boolean {
+        return try {
+            val adapter = NfcAdapter.getDefaultAdapter(this) ?: return false
+            val method = adapter.javaClass.getMethod(if (enable) "enable" else "disable")
+            method.invoke(adapter)
+            // Даём NFC-сервису время на переключение
+            Thread.sleep(300)
+            val nowOn = NfcAdapter.getDefaultAdapter(this)?.isEnabled == true
+            nowOn == enable
+        } catch (_: Throwable) {
+            false
+        }
     }
 
     private fun runAndCheck(args: Array<String>, expectEnabled: Boolean): Boolean {
